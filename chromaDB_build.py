@@ -7,9 +7,9 @@ JSONL 폴더 -> 라인 단위 chunking -> ChromaDB 신규 생성
   - 기본 DB 경로: 이 스크립트가 있는 폴더의 mychroma
 
 사용:
-  python chromadb_build.py --folder "C:/hywu/class_AI-X/10~12주차 실습_챗봇/학칙"
-  python chromadb_build.py --folder "C:/hywu/class_AI-X/10~12주차 실습_챗봇/학칙" --text-key 조문내용
-  python chromadb_build.py --folder ... --append        # 기존 DB 삭제 없이 upsert
+  python chromaDB_build.py --append
+  python chromaDB_build.py --append --text-key 조문내용
+  python chromaDB_build.py --folder ... --append        # 기존 DB 삭제 없이 upsert
 
 설치:
   pip install chromadb transformers torch
@@ -25,6 +25,7 @@ from pathlib import Path
 # =========================
 APP_DIR = Path(__file__).resolve().parent
 DEFAULT_DB = str(APP_DIR / "mychroma")
+DEFAULT_FOLDER = str(APP_DIR / "rules")
 COLLECTION_NAME = "HYWU-RuleDocuments"
 EMBED_MODEL_NAME = "jhgan/ko-sroberta-multitask"
 MAX_LENGTH = 512
@@ -217,7 +218,7 @@ def build(folder: str, db_path: str, collection_name: str, text_key: str | None,
 
 def main():
     ap = argparse.ArgumentParser(description="JSONL(라인 단위) -> ChromaDB 생성")
-    ap.add_argument("--folder", required=True, help="JSONL 파일이 있는 폴더")
+    ap.add_argument("--folder", default=DEFAULT_FOLDER, help="JSONL 파일이 있는 폴더")
     ap.add_argument("--db", default=DEFAULT_DB, help=f"ChromaDB 경로 (기본: {DEFAULT_DB})")
     ap.add_argument("--collection", default=COLLECTION_NAME, help=f"컬렉션 이름 (기본: {COLLECTION_NAME})")
     ap.add_argument("--text-key", default=None, help="본문으로 사용할 JSON 키 (미지정 시 자동 탐색)")

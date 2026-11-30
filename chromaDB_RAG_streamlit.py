@@ -1,20 +1,31 @@
-﻿"""실행: python -m streamlit run chromaDB_RAG_streamlit.py"""
+"""실행: python -m streamlit run chromaDB_RAG_streamlit.py"""
 import os
+import tomllib
 from pathlib import Path
 
 import streamlit as st
-from dotenv import load_dotenv
 
 APP_DIR = Path(__file__).resolve().parent
-load_dotenv(APP_DIR / ".env")
-load_dotenv(APP_DIR.parent / ".env")
+SECRETS_FILE = APP_DIR / ".streamlit" / "secrets.toml"
+
+
+def get_setting(name, default=""):
+    # Resolve the secrets file against this script, independent of the working directory.
+    # Environment variables also support hosted deployments.
+    if name in os.environ:
+        return os.environ[name]
+    if SECRETS_FILE.is_file():
+        settings = tomllib.loads(SECRETS_FILE.read_text(encoding="utf-8-sig"))
+        return settings.get(name, default)
+    return default
+
 EMBED_MODEL_NAME = "jhgan/ko-sroberta-multitask"
 DEFAULT_DB = APP_DIR / "mychroma"
-PERSIST_DIR = os.getenv("CHROMA_PERSIST_DIR", str(DEFAULT_DB))
+PERSIST_DIR = get_setting("CHROMA_PERSIST_DIR", str(DEFAULT_DB))
 COLLECTION_NAME = "HYWU-RuleDocuments"
 TOP_K = 3
-LLM_MODEL = os.getenv("OPENAI_MODEL", "gpt-5.5")
-BASE_URL = os.getenv("OPENAI_BASE_URL", "https://factchat-cloud.mindlogic.ai/v1/gateway")
+LLM_MODEL = get_setting("OPENAI_MODEL", "gpt-5.5")
+BASE_URL = get_setting("OPENAI_BASE_URL", "https://factchat-cloud.mindlogic.ai/v1/gateway")
 SYSTEM_PROMPT = (
     "한양여자대학교의 학칙 규정에 대한 내용입니다. "
     "질문과 관련되어 제공된 아래 내용을 참고해서 답변해 주세요. "
@@ -125,7 +136,7 @@ def main():
 
     with st.sidebar:
         st.header("설정")
-        api_key = os.getenv("OPENAI_API_KEY", "")
+        api_key = get_setting("OPENAI_API_KEY", "")
         if api_key:
             st.caption("환경 설정의 API 키를 사용합니다.")
         else:
@@ -147,7 +158,7 @@ def main():
         return
     question = question.strip()
     if not api_key.strip():
-        st.warning("왼쪽 설정에 API 키를 입력하거나 .env에 OPENAI_API_KEY를 설정해 주세요.")
+        st.warning("왼쪽 설정에 API 키를 입력하거나 .streamlit/secrets.toml에 OPENAI_API_KEY를 설정해 주세요.")
         return
     if not all(value.strip() for value in (base_url, model_name, db_path, collection_name)):
         st.warning("API 주소, 답변 모델, DB 폴더, 컬렉션 이름을 모두 입력해 주세요.")

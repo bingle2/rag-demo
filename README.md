@@ -1,31 +1,46 @@
 ﻿# 학칙 RAG 챗봇
 
-이 폴더에서 실행합니다.
+Python 3.11 이상을 사용합니다. 이 폴더에서 실행합니다.
 
 ```powershell
 python -m pip install -r requirements.txt
 python -m streamlit run chromaDB_RAG_streamlit.py
 ```
 
-브라우저에서 `http://localhost:8501`을 엽니다. 패키지가 이미 설치되어 있다면 첫 번째 명령은 생략합니다.
+브라우저에서 `http://localhost:8501`을 엽니다.
 
-- 현재 폴더와 상위 수업 폴더의 `.env`에서 `OPENAI_API_KEY`를 읽습니다. 키가 없으면 화면 왼쪽에서 입력할 수 있습니다.
-- 기존 FactChat API 주소와 `gpt-5.5` 설정을 유지합니다. 다른 서비스를 사용하면 화면에서 API 주소와 모델을 변경합니다.
-- 선택 설정: `OPENAI_BASE_URL`, `OPENAI_MODEL`, `CHROMA_PERSIST_DIR` 환경 변수.
-- 웹 앱과 DB 생성 코드의 기본 DB 폴더는 `C:\hywu\class_AI-X\10~12주차 실습_챗봇\rag-demo\mychroma`입니다. 코드 파일 위치를 기준으로 계산하므로 다른 폴더에서 실행해도 같습니다.
-- 기본 폴더에 DB가 없어도 다른 폴더로 자동 연결하지 않습니다. 화면에서 DB 폴더를 변경하거나 `CHROMA_PERSIST_DIR`로 웹 앱 경로를 지정할 수 있습니다. DB 상대 경로는 두 코드 모두 `rag-demo` 기준입니다.
-- 기존 `HYWU-RuleDocuments` 컬렉션을 사용합니다. 문서 DB는 미리 준비되어 있어야 합니다. 웹 화면에서 DB를 재생성하지 않습니다.
-- 대화는 브라우저 세션 동안 유지됩니다. 각 질문은 기존 코드처럼 독립적으로 검색하며 이전 대화 내용을 모델에 보내지 않습니다.
-- 답변 아래에서 검색된 원문·메타데이터와 토큰 사용량을 확인할 수 있습니다.
-- 최초 질문 시 임베딩 모델을 불러오며, 로컬 캐시가 없으면 Hugging Face에서 다운로드합니다.
+## API 키 설정
 
-DB가 비어 있다면 이 폴더에서 아래 명령으로 학칙 JSONL을 저장할 수 있습니다. 기존 컬렉션을 삭제하지 않도록 `--append`를 사용합니다. 최초 실행 시 임베딩 모델 다운로드가 필요할 수 있습니다.
+실제 키는 `.streamlit/secrets.toml`에 저장합니다. 파일이 없다면 다음과 같이 예제를 복사하고 값을 바꿉니다.
 
 ```powershell
-python chromaDB_build.py --folder "../학칙" --append
+Copy-Item .streamlit/secrets.toml.example .streamlit/secrets.toml
 ```
 
-웹 앱과 DB 생성 코드의 경로를 함께 수정했으며, 기존 DB 데이터는 변경하지 않았습니다.
+```toml
+OPENAI_API_KEY = "발급받은 API 키"
+OPENAI_BASE_URL = "https://factchat-cloud.mindlogic.ai/v1/gateway"
+OPENAI_MODEL = "gpt-5.5"
+CHROMA_PERSIST_DIR = "mychroma"
+```
 
-화면 테스트: `python -m unittest test_streamlit -v` (API 호출·모델 다운로드·DB 변경 없이 실행).
-구현 참고: [Streamlit 채팅 화면 공식 문서](https://docs.streamlit.io/develop/tutorials/chat-and-llm-apps/build-conversational-apps).
+- 실제 시크릿 파일과 `.env` 변형 파일은 Git에서 제외합니다. 예제에는 실제 키를 넣지 않습니다.
+- 코드는 실행 위치에 관계없이 이 저장소의 `.streamlit/secrets.toml`을 읽습니다. 현재·상위 폴더의 `.env`는 읽지 않습니다.
+- 같은 이름의 환경 변수가 있으면 환경 변수를 우선합니다. 배포 환경에서도 환경 변수로 설정할 수 있습니다.
+- 키가 없으면 화면 왼쪽에서 입력할 수 있습니다. 설정 파일을 변경했다면 서버를 다시 시작하세요.
+
+## 문서와 DB
+
+- 학칙 JSONL 원본의 복사본 6개를 로컬 `rules/`에 보관합니다. 이 폴더는 Git에서 제외됩니다.
+- 웹 앱과 DB 생성 코드는 기본적으로 코드 파일 옆의 `mychroma/`를 사용합니다. DB 상대 경로도 코드 파일 위치를 기준으로 합니다.
+- `HYWU-RuleDocuments` 컬렉션을 사용하며, DB가 없다고 다른 폴더로 자동 연결하지 않습니다.
+- DB 생성 코드의 기본 입력은 저장소의 `rules/`입니다. 다른 원본은 `--folder`로 지정할 수 있습니다.
+
+이 폴더에서 다음과 같이 DB를 생성하거나 갱신합니다. `--append`는 기존 컬렉션을 삭제하지 않고 문서를 upsert합니다.
+
+```powershell
+python chromaDB_build.py --append
+```
+
+최초 실행 시 `jhgan/ko-sroberta-multitask` 임베딩 모델을 다운로드할 수 있습니다. 웹 앱은 질문마다 문서를 검색하며, 대화 기록은 화면에 유지하되 이전 대화 내용을 모델에 보내지는 않습니다. 답변 아래에서 참고 문서와 토큰 사용량을 확인할 수 있습니다.
+
